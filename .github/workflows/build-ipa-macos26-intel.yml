@@ -1,0 +1,36 @@
+name: Build CarLink Studio IPA (macOS 26 Intel)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain info
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          python3 --version
+      - name: Unpack source bundle
+        run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
+      - name: Build unsigned IPA
+        run: bash scripts/build_carlink_studio.sh
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log-macos26intel
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarLinkStudio-unsigned-ipa-macos26intel
+          path: |
+            build/CarLinkStudio-*-unsigned.ipa
+            build/CarLinkStudio-*-unsigned.ipa.sha256
+          if-no-files-found: error
