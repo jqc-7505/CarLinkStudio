@@ -1,0 +1,24 @@
+name: Build CarLink Studio IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source bundle
+        run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
+      - name: Build unsigned IPA
+        run: bash scripts/build_carlink_studio.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarLinkStudio-unsigned-ipa
+          path: |
+            build/CarLinkStudio-*-unsigned.ipa
+            build/CarLinkStudio-*-unsigned.ipa.sha256
+          if-no-files-found: error
