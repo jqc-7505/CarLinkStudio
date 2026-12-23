@@ -7,10 +7,15 @@ on:
 
 jobs:
   build:
-    runs-on: macos-13
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Toolchain info
+        run: |
+          sw_vers
+          xcodebuild -version
+          python3 --version
       - name: Unpack source bundle
         run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
       - name: Build unsigned IPA
