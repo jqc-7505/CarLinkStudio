@@ -14,12 +14,20 @@ jobs:
       - name: Toolchain info
         run: |
           sw_vers
+          uname -m
           xcodebuild -version
           python3 --version
       - name: Unpack source bundle
         run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
       - name: Build unsigned IPA
         run: bash scripts/build_carlink_studio.sh
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log-CarLinkStudio-unsigned-ipa
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
