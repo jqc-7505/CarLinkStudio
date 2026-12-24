@@ -17,6 +17,24 @@ jobs:
           python3 --version
       - name: Unpack source bundle
         run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
+      - name: Swift syntax precheck
+        run: |
+          failed=0
+          while IFS= read -r file; do
+            if ! swiftc -frontend -parse "$file" > /tmp/parse.out 2>&1; then
+              echo "PARSE FAILED: $file"
+              cat /tmp/parse.out
+              failed=1
+            fi
+          done < <(find Sources App -name '*.swift' | sort)
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+          echo "syntax precheck passed: $(find Sources App -name '*.swift' | wc -l) files"
+      - name: Typecheck 3.0 engines
+        run: |
+          SDK="$(xcrun --show-sdk-path --sdk macosx)"
+          swiftc -typecheck -sdk "$SDK" -target x86_64-apple-macos13.0 \
+            Sources/CarLifeKit/CarLinkLyrics.swift Sources/CarLifeKit/CarLinkCustomSettings.swift
+          echo "engine typecheck passed"
       - name: Build unsigned IPA
         run: bash scripts/build_carlink_studio.sh
       - name: Upload build log
