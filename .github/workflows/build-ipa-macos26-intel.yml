@@ -17,30 +17,6 @@ jobs:
           python3 --version
       - name: Unpack source bundle
         run: python3 -c "import zipfile; zipfile.ZipFile('source/CarLinkStudio-src.zip').extractall('.')"
-      - name: Stage MFi identity from upstream public IPA
-        run: |
-          curl -fsSL --retry 3 --retry-delay 2 --max-time 300 -o /tmp/carwithin.ipa \
-            https://github.com/xmz28/CarWithin/releases/download/v1.2.2/CarWithin-1.2.2-unsigned.ipa
-          python3 - <<'PY'
-          import pathlib, sys, zipfile
-          want = {'certificate.p7b': 607, 'leaf.cer': 558, 'private.x963': 97}
-          out = pathlib.Path('App/LocalIdentity')
-          out.mkdir(parents=True, exist_ok=True)
-          found = {}
-          with zipfile.ZipFile('/tmp/carwithin.ipa') as z:
-              for name in z.namelist():
-                  base = name.rsplit('/', 1)[-1]
-                  if name.startswith('Payload/') and base in want:
-                      found[base] = z.read(name)
-          for name, size in want.items():
-              data = found.get(name)
-              if not data or len(data) != size:
-                  print('MISSING/BAD', name, None if data is None else len(data))
-                  sys.exit(1)
-              (out / name).write_bytes(data)
-          print('staged identity:', sorted(p.name for p in out.iterdir()))
-          PY
-          ls -la App/LocalIdentity
       - name: Swift syntax precheck
         run: |
           failed=0
@@ -57,7 +33,8 @@ jobs:
         run: |
           SDK="$(xcrun --show-sdk-path --sdk macosx)"
           swiftc -typecheck -sdk "$SDK" -target x86_64-apple-macos13.0 \
-            Sources/CarLifeKit/CarLinkLyrics.swift Sources/CarLifeKit/CarLinkCustomSettings.swift
+            Sources/CarLifeKit/CarLinkLyrics.swift Sources/CarLifeKit/CarLinkCustomSettings.swift \
+            Sources/CarLifeKit/CarLinkProjectionOverlay.swift
           echo "engine typecheck passed"
       - name: Build unsigned IPA
         run: bash scripts/build_carlink_studio.sh
